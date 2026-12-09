@@ -34,7 +34,10 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "matplotlib"]
+# `dev` pulls the full `workspace` extra so the publish/CI step
+# (`uv sync --extra dev`) installs vivarium-workbench + the dashboard stack —
+# otherwise `vivarium-workbench-publish` is absent and publish-dashboard fails.
+dev = ["pytest", "matplotlib", "viva-mgen[workspace]"]
 # The pbg-superpowers workspace/dashboard stack (study runners, publish, gen-readme).
 # Some pieces are installed from source clones during development.
 workspace = [
