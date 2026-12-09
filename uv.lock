@@ -2885,8 +2885,15 @@ dependencies = [
 
 [package.optional-dependencies]
 dev = [
+    { name = "bigraph-viz" },
+    { name = "jinja2" },
     { name = "matplotlib" },
+    { name = "pypdf" },
     { name = "pytest" },
+    { name = "vivarium-workbench" },
+    { name = "xarray" },
+    { name = "zarr", version = "3.1.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "zarr", version = "3.3.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
 workspace = [
     { name = "bigraph-viz" },
@@ -2915,6 +2922,7 @@ requires-dist = [
     { name = "pytest", marker = "extra == 'dev'" },
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "scipy" },
+    { name = "viva-mgen", extras = ["workspace"], marker = "extra == 'dev'" },
     { name = "viva-parsimony", specifier = ">=0.1.0" },
     { name = "vivarium-workbench", marker = "extra == 'workspace'" },
     { name = "xarray", marker = "extra == 'workspace'" },
