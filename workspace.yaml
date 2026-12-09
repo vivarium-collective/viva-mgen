@@ -4,6 +4,12 @@ created: "2026-09-12"
 plugin_version: 0.22.0
 package_path: viva_mgen
 
+# Workbench plugins enabled for this workspace (opt-in; a plugin runs only when
+# its package is also installed — see the plugin catalog). `parsimony-3d`
+# (from viva-parsimony[workbench]) surfaces every saved 3D pack across the
+# workspace in one full-window viewer, replacing the per-study 3d-cell embeds.
+plugins: [parsimony-3d]
+
 imports:
   pbg_parsimony:
     source: https://github.com/vivarium-collective/viva-parsimony

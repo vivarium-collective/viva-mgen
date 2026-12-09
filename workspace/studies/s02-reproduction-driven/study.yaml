@@ -110,9 +110,6 @@ canonical_runs:
   script: sims/run.py
   description: Run a short viva_mgen WCM sim, pack the reproduction-driven 3D cell.
 visualizations:
-- name: 3d-cell
-  chart: viz/3d_cell.html
-  render: python scripts/regen_structural_viz.py
 - name: inventory-sunburst
   chart: viz/inventory_sunburst.html
   render: python scripts/regen_structural_viz.py

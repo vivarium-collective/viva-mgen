@@ -96,42 +96,6 @@ def placed(meta):
     return out
 
 
-# ── 3D interactive cell (three.js, embedded from the workbench viewer) ─────────
-_EMBED_TEMPLATE = r"""<!doctype html><html><head><meta charset="utf-8">
-<title>__LABEL__ — 3D cell</title>
-<style>
-  html,body{margin:0;background:__BG__;color:__INK__;font-family:__FONT__}
-  #bar{padding:9px 12px;font-size:12.5px;color:__DIM__;display:flex;align-items:center;gap:8px}
-  #bar b{color:__INK__} #bar .grow{flex:1}
-  #pop{color:__INK__;text-decoration:none;border:1px solid __GRID__;border-radius:7px;
-    padding:4px 10px;font-size:12px;background:rgba(94,176,255,.12)}
-  #pop:hover{background:rgba(94,176,255,.25)}
-  /* Fixed stage height so the workbench's iframe auto-fit grows the frame tall. */
-  #frame{display:block;width:100%;height:__H__px;border:0}
-</style></head><body>
-<div id="bar"><b>3D __LABEL__ cell</b>
-  <span>— real molecular meshes · open the <b>panel</b> and use <b>section</b> (plane + position) to slice into the cell</span>
-  <span class="grow"></span>
-  <a id="pop" href="__VIEWERURL__" target="_blank" rel="noopener">⛶ full-window ↗</a></div>
-<iframe id="frame" src="__VIEWERURL__" allow="xr-spatial-tracking"></iframe>
-</body></html>"""
-
-
-def write_3d_embed(slug, pack_rel, out: Path, label):
-    # Embed the full parsimony viewer (real VdW molecular meshes + its built-in
-    # SECTION slice control) inline at a tall fixed height so the workbench's
-    # iframe auto-fit grows the frame; the pop-out opens it full-window. Uses the
-    # live /parsimony-viewer/ route (the published report bundles that viewer +
-    # the packs, so the same embed carries over).
-    viewer_url = f"/parsimony-viewer/?file=/workspace/studies/{slug}/viz/3d/{pack_rel}"
-    html = (_EMBED_TEMPLATE
-            .replace("__LABEL__", label).replace("__VIEWERURL__", viewer_url)
-            .replace("__BG__", BG).replace("__INK__", INK).replace("__DIM__", DIM)
-            .replace("__GRID__", GRID).replace("__FONT__", FONT).replace("__H__", "640"))
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(html)
-
-
 # ── charts ───────────────────────────────────────────────────────────────────
 def fig_inventory_sunburst(pl, label):
     by_cat = defaultdict(list)
@@ -288,11 +252,6 @@ def fig_baseline_vs_sim(pl_s01, pl_s02):
 
 
 # ── orchestration ────────────────────────────────────────────────────────────
-def _pack_rel(slug):
-    f = glob.glob(str(ROOT / "workspace/studies" / slug / "viz/3d/*.pack.json"))
-    return Path(f[0]).name if f else None
-
-
 def register(slug, entries):
     """Rewrite the study.yaml visualizations: block (name + chart path)."""
     import yaml
@@ -306,10 +265,10 @@ def register(slug, entries):
 def build_study(slug, label, ros, pl, cross):
     vdir = ROOT / "workspace/studies" / slug / "viz"
     entries = []
-    pr = _pack_rel(slug)
-    if pr:
-        write_3d_embed(slug, pr, vdir / "3d_cell.html", label)
-        entries.append(("3d-cell", "3d_cell.html"))
+    # The interactive 3D packed cell is no longer embedded per-study here (the
+    # cramped fixed-height iframe). All workspace 3D packs are now surfaced by
+    # the `parsimony-3d` workbench plugin (enabled in workspace.yaml), which
+    # opens each pack full-window in the parsimony viewer.
     charts = [
         ("inventory-sunburst", "inventory_sunburst.html", fig_inventory_sunburst(pl, label)),
         ("copy-numbers", "copy_numbers.html", fig_copy_numbers(pl, label)),
