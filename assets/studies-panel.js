@@ -1,6 +1,5 @@
 // studies-panel.js — a dockable "Studies" panel built on VivPanelDock, the same
-// engine the Chat (#viv-ai-panel), Code (#viv-code-rail) and Graph
-// (#viv-graph-panel) panels use.
+// engine the Chat (#viv-ai-panel) and Code (#viv-code-rail) panels use.
 //
 // Rather than live permanently in the left rail, the per-investigation study
 // browser (#viv-rail-studies-section — its search field + the dependency-ordered
@@ -29,6 +28,12 @@
   var autoOpened = false; // one-shot latch: the default-open has fired once studies appeared
 
   function el(id) { return document.getElementById(id); }
+  // The rail launcher's own icon markup, reused as the dock panel's icon so the
+  // phone bottom-bar tab matches the rail from one source (no copied SVG).
+  function railIcon(toggleId) {
+    var t = el(toggleId), i = t && t.querySelector('.viv-rail-link-icon');
+    return i ? i.innerHTML : '';
+  }
 
   // The rail "Studies" tab stays highlighted while the panel is open OR popped
   // out into its own window (VivPanelDock only reflects the docked-open state).
@@ -124,6 +129,9 @@
     ctl = global.VivPanelDock.make({
       panel: panel, layout: layout, mainEl: mainEl, key: 'studies',
       label: 'Studies',
+      // Reuse the rail launcher's own icon so the phone bottom-bar tab matches the
+      // rail (single source — no copied SVG). Falls back to '' if the rail is absent.
+      ghostIcon: railIcon(TOGGLE_ID),
       route: 'investigations',                 // auto-open on the Investigations page; closes on other panel pages
       launcher: el(TOGGLE_ID),
       docks: ['left', 'right', 'bottom', 'top'],
@@ -145,7 +153,7 @@
       onClose: function () { reflectLauncher(); if (initDone && inPopout()) returnInline(); },
     });
 
-    // Public API — mirrors window.GraphPanel.* / window.ProcessCode.* so the panel
+    // Public API — mirrors window.ProcessCode.* so the panel
     // header buttons and the rail tab can call it. The user-facing entry points
     // record an explicit intent so applyDefault() stops overriding them.
     global.StudiesPanel = {

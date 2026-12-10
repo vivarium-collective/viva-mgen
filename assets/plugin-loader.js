@@ -115,6 +115,15 @@
     page: '<rect width="16" height="18" x="4" y="3" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
     play: '<path d="M6 4l14 8-14 8V4Z"/>',
     link: '<path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/>',
+    // Contributed-viewer icons: each viewer may name one of these so its rail row
+    // reads as itself (see makeViewerRow). Lucide-style, viewBox 0 0 24 24.
+    body: '<circle cx="12" cy="4.5" r="1.6"/><path d="m8 21 4-8 4 8"/><path d="m5 8 7 2.2L19 8"/><path d="M12 10.2V14"/>',       // human figure (anatomy atlas)
+    network: '<rect x="9" y="2" width="6" height="6" rx="1"/><rect x="2.5" y="16" width="6" height="6" rx="1"/><rect x="15.5" y="16" width="6" height="6" rx="1"/><path d="M12 8v4m0 0H5.5v4m6.5-4h6.5v4"/>', // hub + linked nodes
+    molecule: '<circle cx="7" cy="12" r="3"/><circle cx="17" cy="12" r="3"/><path d="M10 10.5h4M10 13.5h4"/>',                    // two atoms, double bond
+    pathway: '<circle cx="6" cy="6" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="19" cy="9" r="2"/><path d="M6 8v8M6 12h7a4 4 0 0 0 4-4V9"/>', // branching reaction path
+    cell: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.2"/><circle cx="7.3" cy="8" r="1"/><circle cx="16.4" cy="15.2" r="1"/>', // membrane + nucleus + organelles
+    library: '<path d="M4 4v16M8 6v14M12 4v16"/><path d="m15.5 6.5 3.4 13.6 2.9-.8-3.4-13.6z"/>',                               // shelved book spines
+    notebook: '<path d="M2 7h3M2 11h3M2 15h3M2 19h3"/><rect width="15" height="18" x="5" y="3" rx="2"/><path d="M15 3v18"/>',   // ring-bound notebook
   };
 
   function iconSvg(name) {
@@ -383,6 +392,17 @@
   // Open a contributed-viewer URL in a dock panel (an iframe filling the body). One panel per
   // viewer, created lazily and reused: re-picking a run just swaps the iframe src and reopens.
   var _viewerPanels = {};   // viewer.id -> { ctl, frame }
+
+  function popOutViewer(viewer, frame) {
+    var url = '';
+    try { url = frame.contentWindow && frame.contentWindow.location && frame.contentWindow.location.href; }
+    catch (e) { url = ''; }                       // cross-origin frame: its address isn't readable
+    if (!url || url === 'about:blank') url = frame.src || '';
+    if (url && global.open) {
+      global.open(url, 'viv-popout-viewer-' + viewer.id,
+        'width=1200,height=860,menubar=no,toolbar=no,location=yes,resizable=yes,scrollbars=yes');
+    }
+  }
   function openViewerInPanel(plugin, viewer, url, railLink) {
     var dock = global.VivPanelDock;
     if (!dock || typeof dock.make !== 'function' || !url) return;
@@ -411,7 +431,11 @@
         key: 'viewer-' + viewer.id, label: viewer.title || viewer.id,
         launcher: railLink, resizeHandle: grip,
         docks: ['left', 'right', 'bottom', 'top'], defaultDock: 'left',
-        popout: function () { if (typeof dock.popout === 'function') dock.popout('viewer-' + viewer.id); },
+        // A viewer panel is a frame on whatever url its picker resolved; ?popout=viewer-<id>
+        // can't rebuild it in a new window (it opened empty). Pop out the page itself: the
+        // frame's current address (same-origin when hosted under the workbench, so the page
+        // the user navigated to), else the url it was opened on.
+        popout: function () { popOutViewer(viewer, frame); },
       });
       rec = _viewerPanels[viewer.id] = { ctl: ctl, frame: frame };
     }
@@ -421,6 +445,40 @@
 
   function openViewerInTab(url) {
     if (url && global.open) global.open(url, '_blank', 'noopener');
+  }
+
+  // Open a tab NOW, while the click still allows it, and point it at the viewer once its url
+  // is known. A launch can take seconds (it may start the viewer's own server first); a
+  // window.open made after that is no longer tied to the click and the browser's pop-up
+  // blocker silently drops it, so the first click did nothing and only a second one opened.
+  // Returns {go(url), cancel()}; with no tab (opener blocked, tests) go() falls back to
+  // openViewerInTab.
+  function pendingTab(label) {
+    var w = null;
+    try { w = global.open ? global.open('', '_blank') : null; } catch (e) { w = null; }
+    if (w && w.document) {
+      try {
+        w.document.title = label;
+        if (w.document.body) {
+          w.document.body.style.cssText = 'font:14px -apple-system,system-ui,sans-serif;padding:28px;color:#555';
+          w.document.body.textContent = label;
+        }
+      } catch (e) { /* a placeholder only */ }
+    }
+    function absolute(url) {
+      try { return new URL(url, global.location && global.location.href).href; } catch (e) { return url; }
+    }
+    return {
+      go: function (url) {
+        if (w && !w.closed) {
+          try { w.opener = null; } catch (e) { /* ignore */ }
+          w.location.href = absolute(url);
+        } else {
+          openViewerInTab(url);
+        }
+      },
+      cancel: function () { if (w && !w.closed) { try { w.close(); } catch (e) { /* ignore */ } } },
+    };
   }
 
   // A small popover anchored to the viewer's rail link: a searchable list of runs plus
@@ -503,14 +561,19 @@
 
     var selected = null;   // chosen run item, or null = default/empty
     var allRuns = [];
+    // Bundle viewers (e.g. the 3D pack viewer) render nothing without a pack, so
+    // they omit the "(default — no run)" option and preselect the first run.
+    // Launchers keep it — opening the tool with no run preselected is valid.
+    var isBundle = !!(vb.hasBundle && vb.hasBundle(viewer));
     function paint(filter) {
       listEl.innerHTML = '';
       var q = (filter || '').toLowerCase();
-      // "default / empty" option first — launch the default, or open the viewer empty.
-      var items = [{ key: '__default__', label: '(default — no run)', detail: '', _default: true }]
-        .concat(allRuns.filter(function (rn) {
-          return !q || (rn.label + ' ' + rn.detail).toLowerCase().indexOf(q) >= 0;
-        }));
+      var filtered = allRuns.filter(function (rn) {
+        return !q || (rn.label + ' ' + rn.detail).toLowerCase().indexOf(q) >= 0;
+      });
+      // "default / empty" option first for launchers; omitted for bundle viewers.
+      var items = (isBundle ? [] : [{ key: '__default__', label: '(default — no run)', detail: '', _default: true }])
+        .concat(filtered);
       items.forEach(function (rn) {
         var it = document.createElement('div');
         it.className = 'viv-viewer-picker-item';
@@ -542,7 +605,11 @@
     search.addEventListener('input', function () { paint(search.value); });
 
     if (vb.listRuns) {
-      vb.listRuns(ctx, viewer).then(function (runs) { allRuns = runs || []; paint(search.value); position(); })
+      vb.listRuns(ctx, viewer).then(function (runs) {
+        allRuns = runs || [];
+        if (isBundle && !selected && allRuns.length) selected = allRuns[0];
+        paint(search.value); position();
+      })
         .catch(function () { allRuns = []; paint(search.value); position(); });
     }
 
@@ -553,17 +620,19 @@
     }
     function go(mode) {
       errEl.style.display = 'none';
+      var tab = mode === 'tab' ? pendingTab('Opening ' + (viewer.title || viewer.id || 'viewer') + '…') : null;
       var resolve = vb.resolveUrl ? vb.resolveUrl(ctx, viewer, selected) : Promise.resolve({ url: null });
       resolve.then(function (res) {
         var url = res && res.url;
         if (url) {
-          if (mode === 'tab') openViewerInTab(url);
+          if (tab) tab.go(url);
           else openViewerInPanel(plugin, viewer, url, anchorEl);
           close();
         } else {
+          if (tab) tab.cancel();
           showError(res && res.error);   // keep the popover open so the reason is visible
         }
-      }).catch(function () { showError('Could not open this viewer.'); });
+      }).catch(function () { if (tab) tab.cancel(); showError('Could not open this viewer.'); });
     }
     panelBtn.addEventListener('click', function (e) { if (e && e.preventDefault) e.preventDefault(); go('panel'); });
     tabBtn.addEventListener('click', function (e) { if (e && e.preventDefault) e.preventDefault(); go('tab'); });
@@ -579,7 +648,10 @@
     var spec = {
       id: 'viewer-' + (viewer.id || ''),
       title: viewer.title || viewer.id || 'Viewer',
-      icon: embed ? 'box' : 'window',
+      // Honor a viewer-declared icon (built-in name | emoji | asset path | inline
+      // svg); fall back to the generic per-kind glyph (embed -> box, launcher ->
+      // window) when the contributor names none.
+      icon: viewer.icon || (embed ? 'box' : 'window'),
       side: 'left',
     };
     var a = makeFlatLauncher(plugin, spec);
