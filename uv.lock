@@ -3201,7 +3201,7 @@ provides-extras = ["dev", "workspace"]
 [[package]]
 name = "viva-parsimony"
 version = "0.1.0"
-source = { git = "https://github.com/vivarium-collective/viva-parsimony?branch=main#c276a444df5aa043d3a486c2be272d8c9997512f" }
+source = { git = "https://github.com/vivarium-collective/viva-parsimony?branch=main#e52e73982ac04f4715a22f502c2357c671076578" }
 dependencies = [
     { name = "bigraph-schema" },
     { name = "process-bigraph" },
