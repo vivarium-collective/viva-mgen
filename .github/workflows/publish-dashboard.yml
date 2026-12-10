@@ -96,6 +96,15 @@ jobs:
       - name: Install dependencies (incl. vivarium-workbench)
         run: uv sync --extra dev || uv sync
 
+      - name: Ensure the publish CLI is present (latest workbench main)
+        # uv.lock can pin a vivarium-workbench predating current features (e.g. the
+        # plugins subsystem that bakes api/plugins/manifest.json) — a stale pin
+        # silently republishes a bundle missing them while the run stays green.
+        # Force current main so the publish uses the latest workbench.
+        # --refresh-package: setup-uv caches uv's git clone of @main, so without it
+        # uv reuses a STALE cached commit. Force a re-fetch of the tip.
+        run: uv pip install --refresh-package vivarium-workbench --reinstall-package vivarium-workbench "vivarium-workbench @ git+https://github.com/vivarium-collective/vivarium-workbench.git@main"
+
       - name: Resolve publish target
         # SUBPATH (default) vs CUSTOM DOMAIN (gh-pages root + CNAME), chosen by the
         # repo variable VIVAWORKBENCH_PUBLIC. Default (unset/false) is unchanged.
