@@ -30,7 +30,12 @@ dependencies = [
     "cobra",
     "pyyaml>=6.0",
     "jsonschema[format-nongpl]>=4.21",
-    "viva-parsimony>=0.1.0",
+    # The [workbench] extra pulls fastapi for the parsimony-3d workbench plugin;
+    # the git-main source (via [tool.uv.sources] below) ships its entry-point,
+    # which the PyPI 0.1.0 release predates. Without it the published Extensions
+    # panel shows "No plugins yet". Kept as a plain dep (not a direct @ git
+    # reference) so hatchling doesn't require allow-direct-references.
+    "viva-parsimony[workbench]",
 ]
 
 [project.optional-dependencies]
@@ -53,6 +58,13 @@ workspace = [
 [project.urls]
 Homepage = "https://github.com/vivarium-collective/viva-Mgen"
 Issues = "https://github.com/vivarium-collective/viva-Mgen/issues"
+
+# Resolve viva-parsimony from git main (not PyPI 0.1.0) so the parsimony-3d
+# workbench-plugin entry-point is present at publish time. uv-only; ignored by
+# plain pip/PyPI consumers, and keeps the project.dependencies entry a plain
+# name so hatchling's build doesn't need allow-direct-references.
+[tool.uv.sources]
+viva-parsimony = { git = "https://github.com/vivarium-collective/viva-parsimony", branch = "main" }
 
 [tool.hatch.build.targets.wheel]
 packages = ["viva_mgen"]

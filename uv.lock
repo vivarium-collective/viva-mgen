@@ -2880,7 +2880,7 @@ dependencies = [
     { name = "pyyaml" },
     { name = "scipy", version = "1.17.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "scipy", version = "1.18.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-    { name = "viva-parsimony" },
+    { name = "viva-parsimony", extra = ["workbench"] },
 ]
 
 [package.optional-dependencies]
@@ -2923,7 +2923,7 @@ requires-dist = [
     { name = "pyyaml", specifier = ">=6.0" },
     { name = "scipy" },
     { name = "viva-mgen", extras = ["workspace"], marker = "extra == 'dev'" },
-    { name = "viva-parsimony", specifier = ">=0.1.0" },
+    { name = "viva-parsimony", extras = ["workbench"], git = "https://github.com/vivarium-collective/viva-parsimony?branch=main" },
     { name = "vivarium-workbench", marker = "extra == 'workspace'" },
     { name = "xarray", marker = "extra == 'workspace'" },
     { name = "zarr", marker = "extra == 'workspace'" },
@@ -2933,14 +2933,15 @@ provides-extras = ["dev", "workspace"]
 [[package]]
 name = "viva-parsimony"
 version = "0.1.0"
-source = { registry = "https://pypi.org/simple" }
+source = { git = "https://github.com/vivarium-collective/viva-parsimony?branch=main#c276a444df5aa043d3a486c2be272d8c9997512f" }
 dependencies = [
     { name = "bigraph-schema" },
     { name = "process-bigraph" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/0d/db/cd1783ec85ea5800390e3a16ac90f0f791b89e888b7d6c419906879e3aa0/viva_parsimony-0.1.0.tar.gz", hash = "sha256:7ee2d103fd2d159a71771cdbd1cfcd6840fdc7312791e2e708b1a8816c818688", size = 102696, upload-time = "2026-11-13T03:23:58.605Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/99/ec/e20d8ec170a2651eaec796f0bce5c8e0fa407a088cd91626cdaa310a913c/viva_parsimony-0.1.0-py3-none-any.whl", hash = "sha256:a38c04a8bc313126fdbbcffc2703d5090d506d2c38a6535a5c996fc4550070a6", size = 101049, upload-time = "2026-11-13T03:23:57.215Z" },
+
+[package.optional-dependencies]
+workbench = [
+    { name = "fastapi" },
 ]
 
 [[package]]
