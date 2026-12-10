@@ -44,7 +44,7 @@
     });
   }
 
-  // Reduce sms-api's flat build history (GET /api/source/builds) to one row
+  // Reduce the remote backend's flat build history (GET /api/source/builds) to one row
   // per distinct repo — its MOST RECENT build — normalized into the same
   // {name, label, status, path} shape a local workspace row has, so it can
   // share render()/openWs()/pin/recent-use machinery. Older builds of the
@@ -108,8 +108,74 @@
     });
   }
 
+  // The repo a workspace belongs to — the git-origin repo from the backend, else
+  // a sensible fallback (remote rows carry it in `path` as "remote:<repo>"; local
+  // rows without a git remote fall back to their catalog name).
+  function _repoKey(ws) {
+    if (ws.repo) return ws.repo;
+    if (ws.path && ws.path.indexOf("remote:") === 0) return ws.path.slice(7);
+    return ws.name || ws.label || ws.path || "";
+  }
+  // Collapse to ONE row per repo — the first of each group (the list is pre-sorted
+  // current → pinned → most-recently-used, so the kept row is the "most relevant"
+  // worktree). Returns {rows, hidden}. The current workspace is always kept.
+  function collapseByRepo(list) {
+    var seen = {}, out = [], hidden = 0;
+    list.forEach(function (ws) {
+      var k = _repoKey(ws);
+      if (ws.status === "current" || !seen[k]) { seen[k] = true; out.push(ws); }
+      else hidden++;
+    });
+    return { rows: out, hidden: hidden };
+  }
+  function _showAll() {
+    try { return localStorage.getItem("viv.wsShowAll") === "1"; } catch (e) { return false; }
+  }
+  function _setShowAll(v) {
+    try { localStorage.setItem("viv.wsShowAll", v ? "1" : "0"); } catch (e) { /* private mode */ }
+  }
+
+  // The dropdown's two sources, fetched in parallel: local catalog workspaces
+  // (GET /api/workspaces) and remote builds (GET /api/source/builds). Remote
+  // builds are the `builds` feature (docs/backend-adapters.md §2.1, step P3 F3):
+  // when the declared features are KNOWN and lack it, no builds request is sent
+  // (it would only 404). Unknown features (a failed fetch, or no
+  // BackendFeatures on the page) behave as before: ask, and treat a failure as
+  // "no builds". The wait on the features is bounded (FEATURES_WAIT_MS, the
+  // same as the Source panel's): no answer by then counts as unknown, so the
+  // builds request goes out as before. The local rows never wait on the
+  // features: `onLocal(wsData)` (optional) fires as soon as /api/workspaces
+  // answers. Resolves [wsData|null, buildsData|null]; never rejects.
+  var FEATURES_WAIT_MS = 1500;
+  function loadSources(fetchImpl, features, onLocal, waitMs) {
+    function getJson(url) {
+      return Promise.resolve().then(function () { return fetchImpl(url); })
+        .then(function (r) { return r && r.ok ? r.json() : null; })
+        .catch(function () { return null; });
+    }
+    var wait = (typeof waitMs === "number") ? waitMs : FEATURES_WAIT_MS;
+    var timer = null;
+    var ready = (features && typeof features.ready === "function")
+      ? Promise.race([
+          Promise.resolve().then(function () { return features.ready(); }).catch(function () { return null; }),
+          new Promise(function (res) { timer = setTimeout(function () { res(null); }, wait); }),
+        ]).then(function (f) { if (timer) clearTimeout(timer); return f; })
+      : Promise.resolve(null);
+    var wsFetch = getJson("/api/workspaces").then(function (ws) {
+      if (typeof onLocal === "function") { try { onLocal(ws); } catch (e) { /* render error: ignore */ } }
+      return ws;
+    });
+    var buildsFetch = ready.then(function (f) {
+      if (f && f.known && (f.features || []).indexOf("builds") === -1) return null;
+      return getJson("/api/source/builds");
+    });
+    return Promise.all([wsFetch, buildsFetch]);
+  }
+
   var api = { filterWorkspaces: filterWorkspaces, statusMeta: statusMeta,
-              normalizeRemoteBuilds: normalizeRemoteBuilds };
+              normalizeRemoteBuilds: normalizeRemoteBuilds,
+              collapseByRepo: collapseByRepo, repoKey: _repoKey,
+              loadSources: loadSources };
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
   if (typeof window !== "undefined") window.vivWorkspacePicker = api;
 
@@ -144,13 +210,18 @@
       document.removeEventListener("mousedown", onOutside, true);
     }
 
-    // Open a workspace in a NEW tab, or SWITCH the current one.
+    // Open a workspace in a NEW tab, or SWITCH the current one. Both paths now
+    // go through the workspace's self-describing URL: `/?workspace=<name>`.
     //  - New tab: prefer the workspace's own running-server URL; else spawn via
     //    the ?workspace= session bootstrap (session.js binds it).
-    //  - Switch this tab: RE-POINT the local server to the workspace's path
-    //    (/api/source/switch) then reload, so the whole workbench — name AND
-    //    content — reflects it. (A ?workspace= session-switch left the
-    //    server-rendered header name stale.)
+    //  - Switch this tab: NAVIGATE to `/?workspace=<name>`, so the workspace is
+    //    reflected in the address bar and the link stays valid + shareable after
+    //    the switch. The server honors ?workspace= with PRECEDENCE (binds this
+    //    session + renders that workspace's name AND content), so this no longer
+    //    leaves the header name stale — the reason the old code re-pointed by
+    //    path + reloaded (which clobbered the shared cookie, breaking other
+    //    tabs' links). A nameless legacy catalog row still falls back to the
+    //    path re-point.
     function openWs(ws, newTab) {
       close();
       _wsRecordUsed(ws && ws.path);   // stamp before we navigate/switch away
@@ -174,13 +245,24 @@
           "\" to open in a new tab. Start it from that repo, then it'll appear here.");
         return;
       }
-      if (ws && ws.path) {
+      // Item 70 phase 3: flag the branded splash for the next paint
+      // (index.html.j2's inline body script reads + clears it) — covers the
+      // boot gap a navigation/reload otherwise leaves blank while scripts load.
+      if (ws && ws.name) {
+        try { sessionStorage.setItem("viv-switch-splash", "1"); } catch (e) { /* private mode */ }
+        window.location.assign(BP + "/?workspace=" + encodeURIComponent(ws.name));
+      } else if (ws && ws.path) {
+        // Legacy fallback: a catalog row with a path but no name. Re-point by
+        // path + reload (the old behavior). Prefer giving rows a name.
         fetch("/api/source/switch", { method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ path: ws.path }) })
-          .then(function (r) { if (r.ok) location.reload(); else window.alert("Switch failed."); })
+          .then(function (r) {
+            if (r.ok) {
+              try { sessionStorage.setItem("viv-switch-splash", "1"); } catch (e) { /* private mode */ }
+              location.reload();
+            } else window.alert("Switch failed.");
+          })
           .catch(function () { window.alert("Switch failed (network)."); });
-      } else if (ws && ws.name) {
-        window.location.assign(BP + "/?workspace=" + encodeURIComponent(ws.name));
       }
     }
 
@@ -192,10 +274,21 @@
       rs[activeIdx].scrollIntoView({ block: "nearest" });
     }
 
+    var _hiddenDupes = 0;   // worktrees collapsed under their repo (for the footer toggle)
+    var _syncFoot = null;   // refreshes the footer toggle + stale-cleanup control
     function render() {
       if (!listEl) return;
       listEl.innerHTML = "";
       var list = _sortWorkspaces(filterWorkspaces(all, searchEl ? searchEl.value : ""));
+      // Default to one row per repo (the most relevant worktree); a footer toggle
+      // reveals every worktree. Searching always shows all matches.
+      _hiddenDupes = 0;
+      if (!_showAll() && !(searchEl && searchEl.value.trim())) {
+        var c = collapseByRepo(list);
+        _hiddenDupes = c.hidden;
+        list = c.rows;
+      }
+      if (typeof _syncFoot === "function") _syncFoot();
       if (!list.length) {
         var e = document.createElement("li");
         e.className = "viv-wsp-empty";
@@ -230,7 +323,7 @@
           li.appendChild(tail);
         } else {
           // Local workspaces get two actions (Switch this tab / Open in a new
-          // tab); remote sms-api builds are session-per-tab only (branch-source.js
+          // tab); remote builds are session-per-tab only (branch-source.js
           // established this: window.open('/?build=<id>') spawns a fresh
           // per-tab session — there is no in-place "switch this tab" for a
           // remote build), so they get Open ↗ only.
@@ -273,7 +366,7 @@
         li.appendChild(pin);
         // Remove (Forget) — drop an unwanted/stale local workspace from the
         // global catalog (~/.pbg/workspaces.json), so the dropdown itself lets you
-        // prune it. Not for the current workspace or remote sms-api builds (those
+        // prune it. Not for the current workspace or remote builds (those
         // are not catalog entries). Uses the existing /api/workspaces/forget.
         if (!isCur && !isRemote && ws.path) {
           var forget = document.createElement("button");
@@ -337,10 +430,54 @@
 
       var foot = document.createElement("div");
       foot.className = "viv-wsp-foot";
-      foot.innerHTML = '<span class="viv-wsp-legend"><b class="viv-wsp-ready">●</b> ready ' +
-        '<b class="viv-wsp-stopped">○</b> stopped <b class="viv-wsp-stale">⚠</b> stale</span>' +
-        '<a href="#github" class="viv-wsp-settings" title="Repo / branch / GitHub settings">Branch settings ↗</a>';
+      foot.innerHTML =
+        '<span class="viv-wsp-legend">' +
+          '<b class="viv-wsp-ready" title="running or current">●</b> ready ' +
+          '<b class="viv-wsp-stopped" title="not running (no server) — click Switch/Open to start">○</b> stopped ' +
+          '<b class="viv-wsp-stale" title="a crashed/killed server left a dead record — safe to clean up">⚠</b> stale' +
+        '</span>' +
+        '<span class="viv-wsp-foot-actions">' +
+          '<button type="button" class="viv-wsp-cleanstale" hidden></button>' +
+          '<button type="button" class="viv-wsp-showall"></button>' +
+          '<a href="#github" class="viv-wsp-settings" title="Repo / branch / GitHub settings">Branch settings ↗</a>' +
+        '</span>';
       menu.appendChild(foot);
+
+      var showAllBtn = foot.querySelector(".viv-wsp-showall");
+      showAllBtn.addEventListener("click", function () { _setShowAll(!_showAll()); render(); });
+      var cleanBtn = foot.querySelector(".viv-wsp-cleanstale");
+      cleanBtn.addEventListener("click", function () {
+        var stale = all.filter(function (w) { return w.status === "stale" && w.path; });
+        if (!stale.length) return;
+        cleanBtn.disabled = true; cleanBtn.textContent = "Cleaning…";
+        Promise.all(stale.map(function (w) {
+          return fetch("/api/workspaces/cleanup-stale", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ path: w.path }),
+          }).then(function (r) {
+            // Dead record removed → the workspace is now just "stopped".
+            if (r.ok) w.status = "stopped";
+            return r.ok;
+          }).catch(function () { return false; });
+        })).then(function () { render(); });
+      });
+      // Keep the footer controls in sync with the current render (hidden count + stale count).
+      _syncFoot = function () {
+        var staleN = all.filter(function (w) { return w.status === "stale"; }).length;
+        if (_showAll()) {
+          showAllBtn.textContent = "Show one per repo";
+          showAllBtn.title = "Collapse to the most relevant worktree per repository";
+        } else {
+          showAllBtn.textContent = _hiddenDupes ? ("Show all worktrees (+" + _hiddenDupes + ")") : "Showing one per repo";
+          showAllBtn.disabled = !_hiddenDupes;
+          showAllBtn.title = "Reveal every worktree/branch (not just one per repository)";
+        }
+        showAllBtn.disabled = _showAll() ? false : !_hiddenDupes;
+        cleanBtn.hidden = staleN === 0;
+        cleanBtn.textContent = "Clean up stale (" + staleN + ")";
+        cleanBtn.disabled = false;
+        cleanBtn.title = "Remove " + staleN + " dead server record(s) (⚠ stale)";
+      };
 
       // Mount on <body> and position at the trigger (fixed) so the rail's
       // overflow-x:hidden can't clip/squish it — the menu can be wider than the
@@ -359,17 +496,18 @@
       listEl.appendChild(loading);
       searchEl.focus();
 
-      // Local catalog workspaces + remote sms-api builds, fetched in parallel
-      // and merged into one list — previously remote builds were reachable
-      // only through the separate Source panel, which a user switching
-      // workspaces had no reason to know existed.
-      var wsFetch = fetch("/api/workspaces").then(function (r) { return r && r.ok ? r.json() : null; })
-        .catch(function () { return null; });
-      var buildsFetch = fetch("/api/source/builds").then(function (r) { return r && r.ok ? r.json() : null; })
-        .catch(function () { return null; });
-      Promise.all([wsFetch, buildsFetch]).then(function (results) {
+      // Local catalog workspaces + remote builds, fetched in parallel and
+      // merged into one list — previously remote builds were reachable only
+      // through the separate Source panel, which a user switching workspaces
+      // had no reason to know existed. No builds request without `builds`.
+      // The local rows paint as soon as they arrive; the remote rows join them.
+      function localOf(wsData) { return (wsData && wsData.workspaces) || wsData || []; }
+      loadSources(function (u) { return fetch(u); }, window.BackendFeatures, function (wsData) {
+        all = localOf(wsData);
+        render();
+      }).then(function (results) {
         var wsData = results[0], buildsData = results[1];
-        var local = (wsData && wsData.workspaces) || wsData || [];
+        var local = localOf(wsData);
         var remote = normalizeRemoteBuilds(buildsData && buildsData.builds);
         all = local.concat(remote);
         var cur = local.filter(function (w) { return w.status === "current"; })[0];

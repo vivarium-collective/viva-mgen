@@ -36,7 +36,7 @@
   // Prefix a root-absolute app path (e.g. "/api/composite-test-run") with the
   // configured base path in BOTH live and snapshot mode. Under the co-tenant ALB
   // the workbench is served at /workbench, so an un-prefixed "/api/…" misroutes to
-  // sms-api → 404. Composite-explore run/resolve calls route through this so they
+  // the backend → 404. Composite-explore run/resolve calls route through this so they
   // reach the workbench. Composes safely with the global _base_path_shim (which
   // skips a URL already starting with the base path), so no double-prefix.
   function apiUrl(path) {
@@ -87,17 +87,29 @@
     // fetches on a cold load. These are transient, so back off and retry rather
     // than surfacing a hard "fetch … -> 429" error to read-only viewers.
     var maxRetries = 4;
+    var _backoff = function (attempt, retryAfter) {
+      var waitMs = retryAfter > 0
+        ? retryAfter * 1000
+        : Math.min(8000, 400 * Math.pow(2, attempt)) + Math.floor(Math.random() * 300);
+      return new Promise(function (res) { setTimeout(res, waitMs); });
+    };
     for (var attempt = 0; ; attempt++) {
-      var r = await fetch(url, { headers: { "Accept": "application/json" } });
+      var r;
+      try {
+        r = await fetch(url, { headers: { "Accept": "application/json" } });
+      } catch (netErr) {
+        // Network-level failure — the fetch promise rejects (WebKit "TypeError:
+        // Load failed", a reset connection, a CDN hiccup, or the local server
+        // briefly down mid-restart). These are transient: back off and retry like
+        // a 429 rather than surfacing a hard error that strands the view.
+        if (attempt < maxRetries) { await _backoff(attempt, 0); continue; }
+        throw netErr;
+      }
       if (r.ok) return r.json();
       if ((r.status === 429 || r.status === 503) && attempt < maxRetries) {
-        var retryAfter = parseFloat(r.headers.get("retry-after"));
-        // Fastly often sends Retry-After: 0 (useless) — fall back to capped
-        // exponential backoff with jitter so retries don't stampede in lockstep.
-        var waitMs = retryAfter > 0
-          ? retryAfter * 1000
-          : Math.min(8000, 400 * Math.pow(2, attempt)) + Math.floor(Math.random() * 300);
-        await new Promise(function (res) { setTimeout(res, waitMs); });
+        // Fastly often sends Retry-After: 0 (useless) — _backoff falls back to
+        // capped exponential backoff with jitter so retries don't stampede.
+        await _backoff(attempt, parseFloat(r.headers.get("retry-after")));
         continue;
       }
       throw new Error("fetch " + url + " -> " + r.status);
@@ -119,6 +131,17 @@
     return cfg().mode === "snapshot"
       ? _base() + "/api/study-charts/" + encodeURIComponent(slug) + ".json"
       : "/api/study-charts/" + encodeURIComponent(slug);
+  }
+
+  // publish.py bakes each study's native figure gallery to
+  // /api/study-native-gallery/<slug>.json — so snapshot callers must read the
+  // static file (and honour the base path). Live keeps the server-side route.
+  // Without this, the raw fetch of the .json-less path 404s in a bundle and the
+  // Visualizations tab shows "No figures yet." despite published panels.
+  function _nativeGalleryUrl(slug) {
+    return cfg().mode === "snapshot"
+      ? _base() + "/api/study-native-gallery/" + encodeURIComponent(slug) + ".json"
+      : "/api/study-native-gallery/" + encodeURIComponent(slug);
   }
 
   function _isetUrl(id) {
@@ -143,6 +166,23 @@
     return cfg().mode === "snapshot"
       ? _base() + "/api/investigation-graph/" + encodeURIComponent(slug) + ".json"
       : "/api/investigation-graph?investigation=" + encodeURIComponent(slug);
+  }
+
+  function _argumentOverlayUrl(slug) {
+    return cfg().mode === "snapshot"
+      ? _base() + "/api/argument-overlay/" + encodeURIComponent(slug) + ".json"
+      : "/api/argument-overlay?investigation=" + encodeURIComponent(slug);
+  }
+
+  // publish.py bakes the deterministic needs-attention scan to
+  // /api/needs-attention/<slug>.json. The live route is a query-param endpoint
+  // (/api/needs-attention?investigation=<slug>), which has no .json in a bundle —
+  // so the raw live fetch 404s offline and the Needs-attention tab hangs on
+  // "Scanning…". Snapshot callers must read the baked static file instead.
+  function _needsAttentionUrl(slug) {
+    return cfg().mode === "snapshot"
+      ? _base() + "/api/needs-attention/" + encodeURIComponent(slug) + ".json"
+      : "/api/needs-attention?investigation=" + encodeURIComponent(slug);
   }
 
   function _auditUrl() {
@@ -202,7 +242,7 @@
     if (cfg().mode === "snapshot") return _base() + "/api/simulations.json";
     var qs = [];
     // Local-first load: fetch the fast local index first (include_remote=false),
-    // then a second call merges in the slow remote (GovCloud) runs.
+    // then a second call merges in the slow remote runs.
     if (opts && opts.includeRemote === false) qs.push("include_remote=false");
     if (opts && opts.refresh) qs.push("refresh=true");
     return "/api/simulations" + (qs.length ? "?" + qs.join("&") : "");
@@ -232,7 +272,23 @@
       : "/api/references-bib";
   }
 
+  // Plugin endpoints (/api/plugins/*) and assets (/plugins/*). Snapshot mode serves the
+  // baked JSON that publish.py writes (query stripped, ".json" appended); assets are just
+  // base-prefixed. Live mode returns the path unchanged.
+  function pluginApiUrl(path) {
+    if (cfg().mode !== "snapshot") return path;
+    var p = String(path).split("?")[0];
+    if (p.indexOf("/api/") === 0 && !/\.json$/.test(p)) p += ".json";
+    return _base() + p;
+  }
+
   var DataSource = {
+    /** Plugin API/asset URL: live path as-is; snapshot -> baked <base>/api/plugins/....json. */
+    pluginApiUrl: pluginApiUrl,
+
+    /** True when running against a published bundle (no live backend). */
+    isOffline: function () { return cfg().mode === "snapshot"; },
+
     /** Return the current source config (default: local-server). */
     config: cfg,
 
@@ -252,6 +308,9 @@
 
     /** Study Readouts URL (snapshot: baked per-study file; live: ?study=). */
     readoutsUrl: readoutsUrl,
+
+    /** Native figure-gallery URL (snapshot: baked per-study .json; live: route). */
+    nativeGalleryUrl: _nativeGalleryUrl,
 
     /**
      * Return the URL for the saved-visualizations payload (Analyses gallery).
@@ -273,6 +332,14 @@
      * Snapshot mode: <base>/api/references-bib.json from the static bundle
      */
     referencesBibUrl: _referencesBibUrl,
+
+    /**
+     * Load the bundle's snapshot.json: which commit it is, and each study's re-run units (docs/published-study.md).
+     * Snapshot mode only; a live workbench has no such file.
+     */
+    async loadPublishedSnapshot() {
+      return _get(_base() + "/snapshot.json");
+    },
 
     /**
      * Load the study-detail spec for the given slug.
@@ -312,6 +379,42 @@
      */
     async loadWorkspace() {
       return _get(_workspaceUrl());
+    },
+
+    /**
+     * Load the Argument/Narrative overlay (RFC-0005) for an investigation:
+     * {investigation, claims, edges, narrative, gaps, available}.
+     * Local mode:    GET /api/argument-overlay?investigation=<slug>
+     * Snapshot mode: /api/argument-overlay/<slug>.json
+     * @param {string} slug - the investigation slug.
+     */
+    async loadArgumentOverlay(slug) {
+      return _get(_argumentOverlayUrl(slug));
+    },
+
+    /**
+     * Load the deterministic needs-attention scan for an investigation:
+     * {investigation, items, summary}.
+     * Local mode:    GET /api/needs-attention?investigation=<slug>
+     * Snapshot mode: /api/needs-attention/<slug>.json from the static bundle.
+     * @param {string} slug - the investigation slug.
+     */
+    async loadNeedsAttention(slug) {
+      return _get(_needsAttentionUrl(slug));
+    },
+
+    /**
+     * Load the baked study-completeness gate findings for an investigation:
+     * {investigation, findings:[{study, check, level, message}, ...]}.
+     * Snapshot-only: publish.py bakes /api/study-completeness/<slug>.json so the
+     * published page can show a "this investigation has incomplete studies"
+     * banner. In live mode there is no such endpoint (the needs-attention tab +
+     * the live linter already surface it) — returns null so the banner is skipped.
+     * @param {string} slug - the investigation slug.
+     */
+    async loadStudyCompleteness(slug) {
+      if (cfg().mode !== "snapshot") return null;
+      return _get(_base() + "/api/study-completeness/" + encodeURIComponent(slug) + ".json");
     },
 
     /**
