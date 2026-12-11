@@ -5,10 +5,12 @@ plugin_version: 0.22.0
 package_path: viva_mgen
 
 # Workbench plugins enabled for this workspace (opt-in; a plugin runs only when
-# its package is also installed — see the plugin catalog). `parsimony-3d`
-# (from viva-parsimony[workbench]) surfaces every saved 3D pack across the
-# workspace in one full-window viewer, replacing the per-study 3d-cell embeds.
-plugins: [parsimony-3d]
+# its package is also installed — see the plugin catalog). The 3D cell viewer is
+# now contributed via the generic `get_viewers()` seam in
+# `viva_mgen/workbench_viewers.py` (an `embed-3d` card, one per study, with the
+# standard Open-in-panel / Open-in-new-tab chooser), the same reusable mechanism
+# v2ecoli uses — so the old `parsimony-3d` rail panel is no longer enabled here.
+plugins: []
 
 imports:
   pbg_parsimony:
