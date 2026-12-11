@@ -1,1 +1,1 @@
-{"viewers": []}
+{"viewers": [{"uid": "viva_mgen::mgen-3d", "id": "mgen-3d", "package": "viva_mgen", "title": "3D Cells", "description": "Open an interactive 3D molecular view of the M. genitalium cell \u2014 every molecule placed in real 3D space by parsimony packing \u2014 in the structural viewer.", "kind": "embed-3d", "icon": "cell", "requires": ["3d_pack"], "targets": [], "runs": [], "bundle_package": "viva_parsimony", "bundle_subdir": null, "assets": null}]}
