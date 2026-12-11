@@ -118,6 +118,14 @@ jobs:
         # is on PATH (the workflow-sync previously mis-anchored it before setup-uv).
         run: uv pip install --refresh-package vivarium-workbench --reinstall-package vivarium-workbench "vivarium-workbench @ git+https://github.com/vivarium-collective/vivarium-workbench.git@main"
 
+      - name: Ensure the latest viva-parsimony plugin (3D Cells panel)
+        # Same staleness fix as the vivarium-workbench step above: viva-parsimony
+        # is a `@main` git dep, so `uv sync` reuses setup-uv's cached clone and a
+        # plugin change (e.g. the parsimony-3d panel mode/CSS) never reaches the
+        # published bundle until the cache is busted. --refresh-package re-fetches
+        # @main; --reinstall-package re-stages its baked static assets.
+        run: uv pip install --refresh-package viva-parsimony --reinstall-package viva-parsimony "viva-parsimony @ git+https://github.com/vivarium-collective/viva-parsimony.git@main"
+
       # <<< workspace-local <<<
       - name: Resolve publish target
         # SUBPATH (default) vs CUSTOM DOMAIN (gh-pages root + CNAME), chosen by the
