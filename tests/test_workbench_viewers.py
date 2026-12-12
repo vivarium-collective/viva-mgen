@@ -8,6 +8,9 @@ Open-in-new-tab chooser) wherever a study advertises a 3D pack.
 """
 from __future__ import annotations
 
+import sys
+import types
+
 import yaml
 
 from viva_mgen import workbench_viewers
@@ -15,8 +18,10 @@ from viva_mgen import workbench_viewers
 
 def test_get_viewers_declares_the_embed_3d_card():
     viewers = workbench_viewers.get_viewers(".")
-    assert isinstance(viewers, list) and len(viewers) == 1
-    v = viewers[0]
+    assert isinstance(viewers, list)
+    three_d = [v for v in viewers if v.get("kind") == "embed-3d"]   # beside the Explorer's card, if installed
+    assert len(three_d) == 1
+    v = three_d[0]
     assert v["kind"] == "embed-3d"
     assert v["requires"] == ["3d_pack"]
     assert v["bundle_package"] == "viva_parsimony"
@@ -33,3 +38,38 @@ def test_workspace_hosts_a_viewer_url_for_every_3d_study():
     # the parsimony-3d plugin now coexists with the per-study get_viewers card
     urls = (ws.get("ui") or {}).get("viz_viewer_urls") or {}
     assert {"mgen_maritan_baseline", "mgen_reproduction_driven"} <= set(urls)
+
+
+# The Whole-Cell Explorer's card: handed on when its package loads, left out (alone) when it does not.
+
+def _explorer_package(monkeypatch, explorer_viewer):
+    pkg = types.ModuleType("viva_wholecell_explorer")
+    mod = types.ModuleType("viva_wholecell_explorer.workbench_viewers")
+    mod.explorer_viewer = explorer_viewer
+    pkg.workbench_viewers = mod
+    monkeypatch.setitem(sys.modules, "viva_wholecell_explorer", pkg)
+    monkeypatch.setitem(sys.modules, "viva_wholecell_explorer.workbench_viewers", mod)
+
+
+def test_the_explorer_card_is_the_packages_own_after_3d_cells(monkeypatch, tmp_path):
+    card = {"id": "an-explorer", "kind": "launcher"}
+    asked = []
+    _explorer_package(monkeypatch, lambda ws: asked.append(ws) or card)
+    viewers = workbench_viewers.get_viewers(tmp_path)
+    assert [v["id"] for v in viewers[:-1]] == ["mgen-3d"]
+    assert viewers[-1] is card and asked == [tmp_path]
+
+
+def test_without_the_explorer_only_3d_cells(monkeypatch, tmp_path):
+    for name in ("viva_wholecell_explorer", "viva_wholecell_explorer.workbench_viewers"):
+        monkeypatch.setitem(sys.modules, name, None)                          # import fails
+    assert [v["id"] for v in workbench_viewers.get_viewers(tmp_path)] == ["mgen-3d"]
+
+
+def test_a_broken_explorer_drops_its_card_and_says_why(monkeypatch, tmp_path, caplog):
+    def broken(ws):
+        raise RuntimeError("no model identity")
+    _explorer_package(monkeypatch, broken)
+    with caplog.at_level("WARNING"):
+        assert [v["id"] for v in workbench_viewers.get_viewers(tmp_path)] == ["mgen-3d"]
+    assert "no model identity" in caplog.text

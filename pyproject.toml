@@ -54,6 +54,8 @@ workspace = [
     "xarray",
     "zarr",
 ]
+# The Whole-Cell Explorer (its card in the workbench: viva_mgen/workbench_viewers.py).
+explorer = ["viva-wholecell-explorer"]
 
 [project.urls]
 Homepage = "https://github.com/vivarium-collective/viva-Mgen"
@@ -65,6 +67,7 @@ Issues = "https://github.com/vivarium-collective/viva-Mgen/issues"
 # name so hatchling's build doesn't need allow-direct-references.
 [tool.uv.sources]
 viva-parsimony = { git = "https://github.com/vivarium-collective/viva-parsimony", branch = "main" }
+viva-wholecell-explorer = { git = "https://github.com/vivarium-collective/viva-wholecell-explorer.git", tag = "v0.2.1" }
 
 [tool.hatch.build.targets.wheel]
 packages = ["viva_mgen"]

@@ -28,22 +28,31 @@ listed each pack three times — some rendering only ellipsoid placeholders). Th
 per-study ``embed-3d`` match is grouped by study, so the gallery is exactly the two
 real, mesh-backed packs.
 
+After it, it hands on the **Whole-Cell Explorer**'s card (the ``viva-wholecell-explorer``
+package, the ``explorer`` extra): the model's species, reactions, regulation and
+parameters, each with its source, and for recorded runs where each molecule's count
+came from. The card is the package's own. It is imported only when the cards are
+asked for, and if the package is not installed (or fails to load), only that card is
+left out; the 3D Cells card is unaffected.
+
 Discovery is on the **top-level** workspace package (``viva_mgen``) only — not on
 submodules — which is why this lives at ``viva_mgen/workbench_viewers.py`` even
 though the pack is built under ``viva_mgen.structural``.
 """
 from __future__ import annotations
 
+import logging
+
 
 def get_viewers(ws_root) -> list:
-    """Contribute the **3D Cells** viewer (``embed-3d``).
+    """Contribute the **3D Cells** viewer (``embed-3d``) and, when installed, the **Whole-Cell Explorer**.
 
     Surfaced wherever a study advertises a 3D pack — a local
     ``viz/3d/*.pack.json`` or a hosted ``ui.viz_viewer_urls`` entry. The workbench
     matches it against those packs and opens the hosted view, or serves a local
     pack through the ``viva_parsimony`` viewer bundle.
     """
-    return [
+    viewers = [
         {
             "id": "mgen-3d",
             "icon": "cell",
@@ -58,3 +67,10 @@ def get_viewers(ws_root) -> list:
             "bundle_package": "viva_parsimony",
         },
     ]
+    try:
+        from viva_wholecell_explorer.workbench_viewers import explorer_viewer
+        viewers.append(explorer_viewer(ws_root))
+    except Exception as e:  # noqa: BLE001 - a missing or broken Explorer drops its own card only
+        if not isinstance(e, ImportError):
+            logging.getLogger(__name__).warning("Whole-Cell Explorer card left out: %s", e)
+    return viewers
