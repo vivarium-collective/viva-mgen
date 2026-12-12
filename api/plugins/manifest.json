@@ -1,1 +1,1 @@
-[]
+[{"name": "parsimony-3d", "css": ["/plugins/parsimony-3d/panel.css"], "js": ["/plugins/parsimony-3d/panel.js"], "panels": [{"id": "parsimony-3d", "title": "3D Cells", "icon": "cell", "group": "Parsimony", "side": "left", "mode": "dock", "entry": "Parsimony3DPanel"}], "viewer_rows": false, "capabilities": [], "view_only": false}]
