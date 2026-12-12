@@ -30,7 +30,6 @@ def test_workspace_hosts_a_viewer_url_for_every_3d_study():
     full-mesh viewer; keep the keys aligned with the committed packs so a study's
     card resolves a viewer_url rather than the ellipsoid-prone local copy."""
     ws = yaml.safe_load(open("workspace.yaml", encoding="utf-8"))
-    # the old rail panel is retired in favour of the get_viewers card
-    assert "parsimony-3d" not in (ws.get("plugins") or [])
+    # the parsimony-3d plugin now coexists with the per-study get_viewers card
     urls = (ws.get("ui") or {}).get("viz_viewer_urls") or {}
     assert {"mgen_maritan_baseline", "mgen_reproduction_driven"} <= set(urls)
