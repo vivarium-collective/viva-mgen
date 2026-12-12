@@ -3163,6 +3163,9 @@ dev = [
     { name = "zarr", version = "3.1.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "zarr", version = "3.3.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
+explorer = [
+    { name = "viva-wholecell-explorer" },
+]
 workspace = [
     { name = "bigraph-viz" },
     { name = "jinja2" },
@@ -3192,11 +3195,12 @@ requires-dist = [
     { name = "scipy" },
     { name = "viva-mgen", extras = ["workspace"], marker = "extra == 'dev'" },
     { name = "viva-parsimony", extras = ["workbench"], git = "https://github.com/vivarium-collective/viva-parsimony?branch=main" },
+    { name = "viva-wholecell-explorer", marker = "extra == 'explorer'", git = "https://github.com/vivarium-collective/viva-wholecell-explorer.git?tag=v0.2.1" },
     { name = "vivarium-workbench", marker = "extra == 'workspace'" },
     { name = "xarray", marker = "extra == 'workspace'" },
     { name = "zarr", marker = "extra == 'workspace'" },
 ]
-provides-extras = ["dev", "workspace"]
+provides-extras = ["dev", "workspace", "explorer"]
 
 [[package]]
 name = "viva-parsimony"
@@ -3238,6 +3242,17 @@ wheels = [
 [package.optional-dependencies]
 evaluator = [
     { name = "viva-emitters", extra = ["parquet"] },
+]
+
+[[package]]
+name = "viva-wholecell-explorer"
+version = "0.2.1"
+source = { git = "https://github.com/vivarium-collective/viva-wholecell-explorer.git?tag=v0.2.1#31eba54b75012f7e9967f6d35727fe6920bfffce" }
+dependencies = [
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "pyarrow" },
+    { name = "pyyaml" },
 ]
 
 [[package]]
