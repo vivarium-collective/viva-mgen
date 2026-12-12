@@ -52,13 +52,13 @@ def _explorer_package(monkeypatch, explorer_viewer):
     monkeypatch.setitem(sys.modules, "viva_wholecell_explorer.workbench_viewers", mod)
 
 
-def test_the_explorer_card_is_the_packages_own_and_comes_first(monkeypatch, tmp_path):
+def test_the_explorer_card_is_the_packages_own_after_3d_cells(monkeypatch, tmp_path):
     card = {"id": "an-explorer", "kind": "launcher"}
     asked = []
     _explorer_package(monkeypatch, lambda ws: asked.append(ws) or card)
     viewers = workbench_viewers.get_viewers(tmp_path)
-    assert viewers[0] is card and asked == [tmp_path]
-    assert [v["id"] for v in viewers[1:]] == ["mgen-3d"]
+    assert [v["id"] for v in viewers[:-1]] == ["mgen-3d"]
+    assert viewers[-1] is card and asked == [tmp_path]
 
 
 def test_without_the_explorer_only_3d_cells(monkeypatch, tmp_path):
