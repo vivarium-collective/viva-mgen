@@ -696,6 +696,36 @@
   window.__fitFigureFrame = _fitFigureFrame;
   var _FIGURE_IFRAME_ONLOAD = "window.__fitFigureFrame&&window.__fitFigureFrame(this)";
 
+  // Render the declared (study.yaml `visualizations:`) charts, optionally
+  // grouped under collapsible headers when entries carry a `group:` field
+  // (#1674). A study that uses no groups is byte-identical to the old flat
+  // list; charts without a group render flat (before any group sections),
+  // exactly as before. Groups appear in first-appearance order.
+  function _renderDeclaredCharts(declared) {
+    var anyGroup = declared.some(function (c) {
+      return c.group != null && String(c.group).trim() !== '';
+    });
+    if (!anyGroup) return declared.map(_renderChartCard).join('');
+    var ungrouped = [], order = [], buckets = {};
+    declared.forEach(function (c) {
+      var g = (c.group != null) ? String(c.group).trim() : '';
+      if (!g) { ungrouped.push(c); return; }
+      if (!buckets[g]) { buckets[g] = []; order.push(g); }
+      buckets[g].push(c);
+    });
+    var html = ungrouped.length ? ungrouped.map(_renderChartCard).join('') : '';
+    html += order.map(function (g) {
+      return '<details class="rawgroup viz-group" open style="margin:12px 0">' +
+        '<summary style="cursor:pointer;font-weight:600;padding:4px 0">' +
+        escapeHtmlForTests(g) +
+        ' <span class="muted" style="font-weight:400;font-size:0.85em">(' +
+        buckets[g].length + ')</span></summary>' +
+        '<div class="viz-group-body">' + buckets[g].map(_renderChartCard).join('') +
+        '</div></details>';
+    }).join('');
+    return html;
+  }
+
   function _renderChartCard(c) {
     // c.svg=inline svg; c.img=data-URI <img>; a declared threejs:/html: figure
     // carries c.iframe_url (live) OR c.srcdoc (self-contained, static publish —
@@ -2507,7 +2537,7 @@
         var stat = figs.filter(function(c) { return c.source === 'static'; });
         var html = '';
         if (declared.length) {
-          html += declared.map(_renderChartCard).join('');
+          html += _renderDeclaredCharts(declared);
         }
         if (stat.length) {
           if (declared.length) {
@@ -2807,6 +2837,24 @@
     return false;
   }
   window._submitStudyFindingAdd = _submitStudyFindingAdd;
+
+  function _submitStudyBehaviorTestAdd(form) {
+    var status = form.parentNode.querySelector('.study-behavior-test-add-status');
+    var name = (form.name && form.name.value || '').trim();
+    var classification = (form.classification && form.classification.value || 'primary').trim();
+    var description = (form.description && form.description.value || '').trim();
+    if (!name) { if (status) status.textContent = 'Test name required.'; return false; }
+    if (status) status.textContent = 'Declaring…';
+    api('POST', '/api/study-behavior-test-add',
+        {study: studyName(), name: name, classification: classification, description: description})
+      .then(function (r) {
+        if (r.status === 200) { location.reload(); return; }
+        if (status) status.textContent = 'Error: ' + (r.body && r.body.error || r.status);
+      })
+      .catch(function (err) { if (status) status.textContent = 'Error: ' + (err.body && err.body.error || err.status); });
+    return false;
+  }
+  window._submitStudyBehaviorTestAdd = _submitStudyBehaviorTestAdd;
 
   // --- Analyses (Model tab) ---
   // Reuses /api/study-set-analyses (lib.metadata_mutations.set_investigation_analyses,
@@ -3596,6 +3644,15 @@
     var name = btn.dataset.name;
     if (!confirm('Delete intervention “' + name + '”?')) return;
     api('POST', '/api/study-intervention-delete', {study: studyName(), name: name})
+      .then(function (r) {
+        if (r.status === 200) location.reload();
+        else alert('Error: ' + (r.body && r.body.error || r.status));
+      });
+  });
+  bindAll('.study-behavior-test-del', function(btn) {
+    var name = btn.dataset.name;
+    if (!confirm('Delete behavior test “' + name + '”? (its grading, if any, is removed too)')) return;
+    api('POST', '/api/study-behavior-test-delete', {study: studyName(), name: name})
       .then(function (r) {
         if (r.status === 200) location.reload();
         else alert('Error: ' + (r.body && r.body.error || r.status));

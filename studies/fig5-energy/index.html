@@ -1192,6 +1192,8 @@ synthesis ratio.
         
         <span class="muted" style="font-size:0.78em">requires: <code>baseline</code></span>
         
+        
+        <button type="button" class="action-btn study-behavior-test-del" data-name="atp-exceeds-gtp-synthesis" title="Delete this behavior test" style="margin-left:auto;font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
       </div>
       <div style="margin-top: 6px; font-size: 0.95em;">ATP:GTP synthesis-flux ratio in [2,8] (ATP the dominant energy carrier).</div>
       
@@ -1231,6 +1233,8 @@ pass_if: {"high": 8.0, "low": 2.0, "op": "range", "provenance": {"kind": "model"
         
         <span class="muted" style="font-size:0.78em">requires: <code>baseline</code></span>
         
+        
+        <button type="button" class="action-btn study-behavior-test-del" data-name="atp-gtp-dominate-redox" title="Delete this behavior test" style="margin-left:auto;font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
       </div>
       <div style="margin-top: 6px; font-size: 0.95em;">ATP+GTP synthesized &gt;1000x the redox carriers (NAD(P)H, FADH2).</div>
       
@@ -1270,6 +1274,8 @@ pass_if: {"high": 1000000000000.0, "low": 1000.0, "op": "range", "provenance": {
         
         <span class="muted" style="font-size:0.78em">requires: <code>baseline</code></span>
         
+        
+        <button type="button" class="action-btn study-behavior-test-del" data-name="translation-largest-energy-consumer" title="Delete this behavior test" style="margin-left:auto;font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
       </div>
       <div style="margin-top: 6px; font-size: 0.95em;">Translation is the largest ATP+GTP consumer (~29% of total).</div>
       
@@ -1309,6 +1315,8 @@ pass_if: {"high": 0.4, "low": 0.2, "op": "range", "provenance": {"kind": "experi
         
         <span class="muted" style="font-size:0.78em">requires: <code>baseline</code></span>
         
+        
+        <button type="button" class="action-btn study-behavior-test-del" data-name="aminoacylation-energy-share" title="Delete this behavior test" style="margin-left:auto;font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
       </div>
       <div style="margin-top: 6px; font-size: 0.95em;">tRNA aminoacylation is the second-largest consumer (~15%).</div>
       
@@ -1348,6 +1356,8 @@ pass_if: {"high": 0.22, "low": 0.1, "op": "range", "provenance": {"kind": "exper
         
         <span class="muted" style="font-size:0.78em">requires: <code>baseline</code></span>
         
+        
+        <button type="button" class="action-btn study-behavior-test-del" data-name="transcription-energy-share" title="Delete this behavior test" style="margin-left:auto;font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
       </div>
       <div style="margin-top: 6px; font-size: 0.95em;">Transcription consumes ~7% of ATP+GTP.</div>
       
@@ -1387,6 +1397,8 @@ pass_if: {"high": 0.12, "low": 0.04, "op": "range", "provenance": {"kind": "expe
         
         <span class="muted" style="font-size:0.78em">requires: <code>baseline</code></span>
         
+        
+        <button type="button" class="action-btn study-behavior-test-del" data-name="unaccounted-energy-gap" title="Delete this behavior test" style="margin-left:auto;font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
       </div>
       <div style="margin-top: 6px; font-size: 0.95em;">A ~44% model-vs-experiment unaccounted energy gap is carried through.</div>
       
@@ -1426,6 +1438,8 @@ pass_if: {"high": 0.5, "low": 0.35, "op": "range", "provenance": {"kind": "model
         
         <span class="muted" style="font-size:0.78em">requires: <code>baseline</code></span>
         
+        
+        <button type="button" class="action-btn study-behavior-test-del" data-name="ntp-use-invariant-across-cells" title="Delete this behavior test" style="margin-left:auto;font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
       </div>
       <div style="margin-top: 6px; font-size: 0.95em;">Total NTP use is nearly invariant across cell-cycle length (low CV).</div>
       
@@ -1444,6 +1458,28 @@ pass_if: {"high": 0.15, "low": 0.0, "op": "range", "provenance": {"kind": "model
     
   </ul>
   
+
+  
+  <div id="study-behavior-test-authoring" style="margin-top:14px">
+    <h3 class="overview-label" style="font-size:0.95em">Declare a behavior test</h3>
+    <form class="study-behavior-test-add-form" onsubmit="return _submitStudyBehaviorTestAdd(this)" style="display:flex;flex-direction:column;gap:8px;max-width:680px">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+        <label style="font-size:0.78em;color:#475569;flex:1;min-width:220px">Test name<br>
+          <input name="name" required placeholder="e.g. daughters-hydrated"
+                 style="width:100%;font-size:0.82em;padding:3px 6px"></label>
+        <label style="font-size:0.78em;color:#475569">Classification<br>
+          <select name="classification" style="font-size:0.82em;padding:3px 6px">
+            <option value="primary">primary</option>
+            <option value="secondary">secondary</option>
+          </select></label>
+      </div>
+      <textarea name="description" rows="2"
+                placeholder="What behavior do you expect? (the test's intent — the measure is added later via /tests)"
+                style="font-size:0.9em;padding:6px 8px;resize:vertical"></textarea>
+      <div><button type="submit" class="action-btn" style="font-size:0.82em">+ Declare a behavior test</button></div>
+    </form>
+    <div class="study-behavior-test-add-status muted" style="font-size:0.8em;margin-top:4px"></div>
+  </div>
   </div>
   </div>
 
@@ -1740,7 +1776,7 @@ and a translation-dominated expression budget — at reduced fidelity.
 </section>
 
 </main>
-<script>window.__DASH_CONFIG__ = { mode: "snapshot", interactiveUrl: "https://github.com/vivarium-collective/viva-mgen", inputsDownloadBase: "https://github.com/vivarium-collective/viva-mgen/raw/main/workspace", provenance: {"repo_slug": "vivarium-collective/viva-mgen", "repo_url": "https://github.com/vivarium-collective/viva-mgen", "commit": "51be70f00059c30da50836668409c80dd6f677ce", "commit_url": "https://github.com/vivarium-collective/viva-mgen/commit/51be70f00059c30da50836668409c80dd6f677ce", "branch": "main", "lockfile": "uv.lock@e1404ec4b70f", "generated_at": "2026-12-12 17:38 UTC"} };</script>
+<script>window.__DASH_CONFIG__ = { mode: "snapshot", interactiveUrl: "https://github.com/vivarium-collective/viva-mgen", inputsDownloadBase: "https://github.com/vivarium-collective/viva-mgen/raw/main/workspace", provenance: {"repo_slug": "vivarium-collective/viva-mgen", "repo_url": "https://github.com/vivarium-collective/viva-mgen", "commit": "cf2279dcb2d1ba3837b72709291d3f8d8a77f0e9", "commit_url": "https://github.com/vivarium-collective/viva-mgen/commit/cf2279dcb2d1ba3837b72709291d3f8d8a77f0e9", "branch": "main", "lockfile": "uv.lock@e1404ec4b70f", "generated_at": "2026-12-13 03:44 UTC"} };</script>
 <script src="/assets/data-source.js"></script>
 <script src="/assets/backend-features.js"></script>
 <script src="/assets/rerun-link.js"></script>

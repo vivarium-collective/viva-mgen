@@ -1249,6 +1249,8 @@ the fig6_gene_essentiality composite once for a representative essential gene
         
         <span class="muted" style="font-size:0.78em">requires: <code>baseline</code></span>
         
+        
+        <button type="button" class="action-btn study-behavior-test-del" data-name="essentiality-accuracy" title="Delete this behavior test" style="margin-left:auto;font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
       </div>
       <div style="margin-top: 6px; font-size: 0.95em;">Model-vs-experiment single-gene essentiality accuracy &gt;= ~79%.</div>
       
@@ -1288,6 +1290,8 @@ pass_if: {"high": 1.0, "low": 0.78, "op": "range", "provenance": {"kind": "exper
         
         <span class="muted" style="font-size:0.78em">requires: <code>baseline</code></span>
         
+        
+        <button type="button" class="action-btn study-behavior-test-del" data-name="essentiality-sensitivity" title="Delete this behavior test" style="margin-left:auto;font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
       </div>
       <div style="margin-top: 6px; font-size: 0.95em;">Sensitivity (true-essential recall) in the paper&#39;s range (~0.79).</div>
       
@@ -1327,6 +1331,8 @@ pass_if: {"high": 1.0, "low": 0.75, "op": "range", "provenance": {"kind": "exper
         
         <span class="muted" style="font-size:0.78em">requires: <code>baseline</code></span>
         
+        
+        <button type="button" class="action-btn study-behavior-test-del" data-name="essentiality-specificity" title="Delete this behavior test" style="margin-left:auto;font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
       </div>
       <div style="margin-top: 6px; font-size: 0.95em;">Specificity (true-nonessential recall) in the paper&#39;s range (~0.77).</div>
       
@@ -1366,6 +1372,8 @@ pass_if: {"high": 1.0, "low": 0.65, "op": "range", "provenance": {"kind": "exper
         
         <span class="muted" style="font-size:0.78em">requires: <code>baseline</code></span>
         
+        
+        <button type="button" class="action-btn study-behavior-test-del" data-name="growth-distribution-bimodal" title="Delete this behavior test" style="margin-left:auto;font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
       </div>
       <div style="margin-top: 6px; font-size: 0.95em;">KO growth-fraction distribution is bimodal (essential~0 / viable~1).</div>
       
@@ -1405,6 +1413,8 @@ pass_if: {"high": 1.0, "low": 1.0, "op": "range", "provenance": {"kind": "model"
         
         <span class="muted" style="font-size:0.78em">requires: <code>baseline</code></span>
         
+        
+        <button type="button" class="action-btn study-behavior-test-del" data-name="pathology-metabolic-non-growing" title="Delete this behavior test" style="margin-left:auto;font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
       </div>
       <div style="margin-top: 6px; font-size: 0.95em;">A metabolic disruption is non-growing (Fig 6B, trmK column).</div>
       
@@ -1444,6 +1454,8 @@ pass_if: {"high": 1.0, "low": 1.0, "op": "range", "provenance": {"kind": "model"
         
         <span class="muted" style="font-size:0.78em">requires: <code>baseline</code></span>
         
+        
+        <button type="button" class="action-btn study-behavior-test-del" data-name="pathology-rna-ko-stops-rna" title="Delete this behavior test" style="margin-left:auto;font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
       </div>
       <div style="margin-top: 6px; font-size: 0.95em;">An RNA-synthesis disruption stops RNA accumulation (Fig 6B, rpoE).</div>
       
@@ -1483,6 +1495,8 @@ pass_if: {"high": 1.0, "low": 1.0, "op": "range", "provenance": {"kind": "model"
         
         <span class="muted" style="font-size:0.78em">requires: <code>baseline</code></span>
         
+        
+        <button type="button" class="action-btn study-behavior-test-del" data-name="pathology-protein-ko-stops-protein" title="Delete this behavior test" style="margin-left:auto;font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
       </div>
       <div style="margin-top: 6px; font-size: 0.95em;">A protein-synthesis disruption stops protein accumulation (Fig 6B, asnS).</div>
       
@@ -1522,6 +1536,8 @@ pass_if: {"high": 1.0, "low": 1.0, "op": "range", "provenance": {"kind": "model"
         
         <span class="muted" style="font-size:0.78em">requires: <code>baseline</code></span>
         
+        
+        <button type="button" class="action-btn study-behavior-test-del" data-name="pathology-dna-ko-non-replicative" title="Delete this behavior test" style="margin-left:auto;font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
       </div>
       <div style="margin-top: 6px; font-size: 0.95em;">A DNA-synthesis disruption is non-replicative — DNA never doubles (Fig 6B, dnaN).</div>
       
@@ -1561,6 +1577,8 @@ pass_if: {"high": 1.0, "low": 1.0, "op": "range", "provenance": {"kind": "model"
         
         <span class="muted" style="font-size:0.78em">requires: <code>baseline</code></span>
         
+        
+        <button type="button" class="action-btn study-behavior-test-del" data-name="pathology-cytokinesis-ko-non-fissive" title="Delete this behavior test" style="margin-left:auto;font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
       </div>
       <div style="margin-top: 6px; font-size: 0.95em;">A cytokinesis disruption is non-fissive — septum never closes (Fig 6B, parC).</div>
       
@@ -1579,6 +1597,28 @@ pass_if: {"high": 1.0, "low": 1.0, "op": "range", "provenance": {"kind": "model"
     
   </ul>
   
+
+  
+  <div id="study-behavior-test-authoring" style="margin-top:14px">
+    <h3 class="overview-label" style="font-size:0.95em">Declare a behavior test</h3>
+    <form class="study-behavior-test-add-form" onsubmit="return _submitStudyBehaviorTestAdd(this)" style="display:flex;flex-direction:column;gap:8px;max-width:680px">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+        <label style="font-size:0.78em;color:#475569;flex:1;min-width:220px">Test name<br>
+          <input name="name" required placeholder="e.g. daughters-hydrated"
+                 style="width:100%;font-size:0.82em;padding:3px 6px"></label>
+        <label style="font-size:0.78em;color:#475569">Classification<br>
+          <select name="classification" style="font-size:0.82em;padding:3px 6px">
+            <option value="primary">primary</option>
+            <option value="secondary">secondary</option>
+          </select></label>
+      </div>
+      <textarea name="description" rows="2"
+                placeholder="What behavior do you expect? (the test's intent — the measure is added later via /tests)"
+                style="font-size:0.9em;padding:6px 8px;resize:vertical"></textarea>
+      <div><button type="submit" class="action-btn" style="font-size:0.82em">+ Declare a behavior test</button></div>
+    </form>
+    <div class="study-behavior-test-add-status muted" style="font-size:0.8em;margin-top:4px"></div>
+  </div>
   </div>
   </div>
 
@@ -1878,7 +1918,7 @@ machinery the kinetic-parameter (Fig 7) study builds on.
 </section>
 
 </main>
-<script>window.__DASH_CONFIG__ = { mode: "snapshot", interactiveUrl: "https://github.com/vivarium-collective/viva-mgen", inputsDownloadBase: "https://github.com/vivarium-collective/viva-mgen/raw/main/workspace", provenance: {"repo_slug": "vivarium-collective/viva-mgen", "repo_url": "https://github.com/vivarium-collective/viva-mgen", "commit": "51be70f00059c30da50836668409c80dd6f677ce", "commit_url": "https://github.com/vivarium-collective/viva-mgen/commit/51be70f00059c30da50836668409c80dd6f677ce", "branch": "main", "lockfile": "uv.lock@e1404ec4b70f", "generated_at": "2026-12-12 17:38 UTC"} };</script>
+<script>window.__DASH_CONFIG__ = { mode: "snapshot", interactiveUrl: "https://github.com/vivarium-collective/viva-mgen", inputsDownloadBase: "https://github.com/vivarium-collective/viva-mgen/raw/main/workspace", provenance: {"repo_slug": "vivarium-collective/viva-mgen", "repo_url": "https://github.com/vivarium-collective/viva-mgen", "commit": "cf2279dcb2d1ba3837b72709291d3f8d8a77f0e9", "commit_url": "https://github.com/vivarium-collective/viva-mgen/commit/cf2279dcb2d1ba3837b72709291d3f8d8a77f0e9", "branch": "main", "lockfile": "uv.lock@e1404ec4b70f", "generated_at": "2026-12-13 03:44 UTC"} };</script>
 <script src="/assets/data-source.js"></script>
 <script src="/assets/backend-features.js"></script>
 <script src="/assets/rerun-link.js"></script>

@@ -1179,6 +1179,8 @@ confirm it composes and stays viable.
         
         <span class="muted" style="font-size:0.78em">requires: <code>baseline</code></span>
         
+        
+        <button type="button" class="action-btn study-behavior-test-del" data-name="integrates-28-submodels" title="Delete this behavior test" style="margin-left:auto;font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
       </div>
       <div style="margin-top: 6px; font-size: 0.95em;">The whole cell integrates ≥28 cellular-process submodels (Fig 1A).</div>
       
@@ -1218,6 +1220,8 @@ pass_if: {"high": 40, "low": 28, "op": "range", "provenance": {"kind": "model", 
         
         <span class="muted" style="font-size:0.78em">requires: <code>baseline</code></span>
         
+        
+        <button type="button" class="action-btn study-behavior-test-del" data-name="shared-variable-integration" title="Delete this behavior test" style="margin-left:auto;font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
       </div>
       <div style="margin-top: 6px; font-size: 0.95em;">Submodels are integrated through shared cell variables — many stores are read/written by ≥2 processes (Fig 1B).</div>
       
@@ -1257,6 +1261,8 @@ pass_if: {"high": 90, "low": 10, "op": "range", "provenance": {"kind": "model", 
         
         <span class="muted" style="font-size:0.78em">requires: <code>baseline</code></span>
         
+        
+        <button type="button" class="action-btn study-behavior-test-del" data-name="cell-mass-doubles" title="Delete this behavior test" style="margin-left:auto;font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
       </div>
       <div style="margin-top: 6px; font-size: 0.95em;">The integrated cell grows and mass doubles over the 9 h cycle.</div>
       
@@ -1296,6 +1302,8 @@ pass_if: {"high": 2.2, "low": 1.8, "op": "range", "provenance": {"kind": "experi
         
         <span class="muted" style="font-size:0.78em">requires: <code>baseline</code></span>
         
+        
+        <button type="button" class="action-btn study-behavior-test-del" data-name="replication-completes" title="Delete this behavior test" style="margin-left:auto;font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
       </div>
       <div style="margin-top: 6px; font-size: 0.95em;">Chromosome replication runs to completion over the cycle (replicated fraction → 1).</div>
       
@@ -1335,6 +1343,8 @@ pass_if: {"high": 1.0, "low": 0.95, "op": "range", "provenance": {"kind": "model
         
         <span class="muted" style="font-size:0.78em">requires: <code>baseline</code></span>
         
+        
+        <button type="button" class="action-btn study-behavior-test-del" data-name="cell-divides" title="Delete this behavior test" style="margin-left:auto;font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
       </div>
       <div style="margin-top: 6px; font-size: 0.95em;">The integrated cell divides — the septum pinches shut by the end of the cycle (Fig 4B).</div>
       
@@ -1374,6 +1384,8 @@ pass_if: {"high": 1.0, "low": 1.0, "op": "range", "provenance": {"kind": "model"
         
         <span class="muted" style="font-size:0.78em">requires: <code>baseline</code></span>
         
+        
+        <button type="button" class="action-btn study-behavior-test-del" data-name="mrna-produced" title="Delete this behavior test" style="margin-left:auto;font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
       </div>
       <div style="margin-top: 6px; font-size: 0.95em;">Transcription produces mRNA in the integrated cell (&gt;0 species).</div>
       
@@ -1413,6 +1425,8 @@ pass_if: {"high": 1000, "low": 1, "op": "range", "provenance": {"kind": "model",
         
         <span class="muted" style="font-size:0.78em">requires: <code>baseline</code></span>
         
+        
+        <button type="button" class="action-btn study-behavior-test-del" data-name="protein-produced" title="Delete this behavior test" style="margin-left:auto;font-size:0.72em;line-height:1;padding:2px 6px">✕</button>
       </div>
       <div style="margin-top: 6px; font-size: 0.95em;">Translation produces protein in the integrated cell (&gt;0 species).</div>
       
@@ -1431,6 +1445,28 @@ pass_if: {"high": 1000, "low": 1, "op": "range", "provenance": {"kind": "model",
     
   </ul>
   
+
+  
+  <div id="study-behavior-test-authoring" style="margin-top:14px">
+    <h3 class="overview-label" style="font-size:0.95em">Declare a behavior test</h3>
+    <form class="study-behavior-test-add-form" onsubmit="return _submitStudyBehaviorTestAdd(this)" style="display:flex;flex-direction:column;gap:8px;max-width:680px">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+        <label style="font-size:0.78em;color:#475569;flex:1;min-width:220px">Test name<br>
+          <input name="name" required placeholder="e.g. daughters-hydrated"
+                 style="width:100%;font-size:0.82em;padding:3px 6px"></label>
+        <label style="font-size:0.78em;color:#475569">Classification<br>
+          <select name="classification" style="font-size:0.82em;padding:3px 6px">
+            <option value="primary">primary</option>
+            <option value="secondary">secondary</option>
+          </select></label>
+      </div>
+      <textarea name="description" rows="2"
+                placeholder="What behavior do you expect? (the test's intent — the measure is added later via /tests)"
+                style="font-size:0.9em;padding:6px 8px;resize:vertical"></textarea>
+      <div><button type="submit" class="action-btn" style="font-size:0.82em">+ Declare a behavior test</button></div>
+    </form>
+    <div class="study-behavior-test-add-status muted" style="font-size:0.8em;margin-top:4px"></div>
+  </div>
   </div>
   </div>
 
@@ -1727,7 +1763,7 @@ studies foreground.
 </section>
 
 </main>
-<script>window.__DASH_CONFIG__ = { mode: "snapshot", interactiveUrl: "https://github.com/vivarium-collective/viva-mgen", inputsDownloadBase: "https://github.com/vivarium-collective/viva-mgen/raw/main/workspace", provenance: {"repo_slug": "vivarium-collective/viva-mgen", "repo_url": "https://github.com/vivarium-collective/viva-mgen", "commit": "51be70f00059c30da50836668409c80dd6f677ce", "commit_url": "https://github.com/vivarium-collective/viva-mgen/commit/51be70f00059c30da50836668409c80dd6f677ce", "branch": "main", "lockfile": "uv.lock@e1404ec4b70f", "generated_at": "2026-12-12 17:38 UTC"} };</script>
+<script>window.__DASH_CONFIG__ = { mode: "snapshot", interactiveUrl: "https://github.com/vivarium-collective/viva-mgen", inputsDownloadBase: "https://github.com/vivarium-collective/viva-mgen/raw/main/workspace", provenance: {"repo_slug": "vivarium-collective/viva-mgen", "repo_url": "https://github.com/vivarium-collective/viva-mgen", "commit": "cf2279dcb2d1ba3837b72709291d3f8d8a77f0e9", "commit_url": "https://github.com/vivarium-collective/viva-mgen/commit/cf2279dcb2d1ba3837b72709291d3f8d8a77f0e9", "branch": "main", "lockfile": "uv.lock@e1404ec4b70f", "generated_at": "2026-12-13 03:44 UTC"} };</script>
 <script src="/assets/data-source.js"></script>
 <script src="/assets/backend-features.js"></script>
 <script src="/assets/rerun-link.js"></script>
