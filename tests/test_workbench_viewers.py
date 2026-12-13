@@ -30,6 +30,15 @@ def test_get_viewers_declares_the_embed_3d_card():
     assert v["id"] and v["id"][0].isalnum()
 
 
+def test_the_workspace_turns_on_the_plugin_that_shows_get_viewers_cards():
+    """The workbench shows ``get_viewers()`` cards only through its ``viewers-bridge`` plugin,
+    which a workspace must enable (opt-in since vivarium-workbench#1900). Without it the 3D
+    Cells card and the Whole-Cell Explorer's are declared but never appear."""
+    assert workbench_viewers.get_viewers("."), "this workspace declares viewer cards"
+    ws = yaml.safe_load(open("workspace.yaml", encoding="utf-8"))
+    assert "viewers-bridge" in (ws.get("plugins") or [])
+
+
 def test_workspace_hosts_a_viewer_url_for_every_3d_study():
     """Each pack named in ``ui.viz_viewer_urls`` is how the card opens the hosted
     full-mesh viewer; keep the keys aligned with the committed packs so a study's
