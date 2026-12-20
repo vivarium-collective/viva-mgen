@@ -67,7 +67,7 @@ Issues = "https://github.com/vivarium-collective/viva-Mgen/issues"
 # name so hatchling's build doesn't need allow-direct-references.
 [tool.uv.sources]
 viva-parsimony = { git = "https://github.com/vivarium-collective/viva-parsimony", branch = "main" }
-viva-wholecell-explorer = { git = "https://github.com/vivarium-collective/viva-wholecell-explorer.git", tag = "v0.3.0" }
+viva-wholecell-explorer = { git = "https://github.com/vivarium-collective/viva-wholecell-explorer.git", tag = "v0.4.0" }
 
 [tool.hatch.build.targets.wheel]
 packages = ["viva_mgen"]
