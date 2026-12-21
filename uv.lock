@@ -3195,7 +3195,7 @@ requires-dist = [
     { name = "scipy" },
     { name = "viva-mgen", extras = ["workspace"], marker = "extra == 'dev'" },
     { name = "viva-parsimony", extras = ["workbench"], git = "https://github.com/vivarium-collective/viva-parsimony?branch=main" },
-    { name = "viva-wholecell-explorer", marker = "extra == 'explorer'", git = "https://github.com/vivarium-collective/viva-wholecell-explorer.git?tag=v0.4.0" },
+    { name = "viva-wholecell-explorer", marker = "extra == 'explorer'", git = "https://github.com/vivarium-collective/viva-wholecell-explorer.git?tag=v0.4.1" },
     { name = "vivarium-workbench", marker = "extra == 'workspace'" },
     { name = "xarray", marker = "extra == 'workspace'" },
     { name = "zarr", marker = "extra == 'workspace'" },
@@ -3246,8 +3246,8 @@ evaluator = [
 
 [[package]]
 name = "viva-wholecell-explorer"
-version = "0.4.0"
-source = { git = "https://github.com/vivarium-collective/viva-wholecell-explorer.git?tag=v0.4.0#1250ce517dcc34c632f402d4a744f763d2b846fe" }
+version = "0.4.1"
+source = { git = "https://github.com/vivarium-collective/viva-wholecell-explorer.git?tag=v0.4.1#d72596233e50205c56f721db67499eea4eb183d7" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
